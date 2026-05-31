@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I'm Alive IV // Azula</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Orbitron:wght@400;700;900&display=swap');
+
+        :root {
+            --blue: #00b4ff;
+            --cyan: #00e5ff;
+            --purple: #7b2fff;
+            --pink: #ff2daa;
+            --green: #00ff88;
+            --orange: #ff6600;
+            --bg: #020208;
+            --card-bg: rgba(8,10,30,0.85);
+            --border: #111833;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: #c8d8ff;
+            font-family: 'JetBrains Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        canvas#bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--blue), var(--cyan), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+            margin-bottom: 8px;
+            letter-spacing: 4px;
+        }
+
+        .header .subtitle {
+            font-size: 0.9rem;
+            color: var(--cyan);
+            opacity: 0.7;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+
+        .pulse-ring {
+            display: inline-block;
+            width: 14px; height: 14px;
+            background: var(--green);
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 12px var(--green), 0 0 30px rgba(0,255,136,0.3);
+            animation: pulse 2s ease-in-out infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 12px var(--green), 0 0 30px rgba(0,255,136,0.3); transform: scale(1); }
+            50% { box-shadow: 0 0 20px var(--green), 0 0 50px rgba(0,255,136,0.5); transform: scale(1.2); }
+        }
+
+        .status-line {
+            font-size: 1rem;
+            margin-top: 16px;
+            color: var(--green);
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--blue), var(--purple), transparent);
+            opacity: 0.6;
+        }
+
+        .card:hover {
+            border-color: var(--blue);
+            box-shadow: 0 0 30px rgba(0,180,255,0.1);
+            transform: translateY(-2px);
+        }
+
+        .card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--cyan);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .metric {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: #6680aa;
+            letter-spacing: 1px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 14px;
+        }
+
+        .metric-small {
+            text-align: right;
+        }
+
+        .metric-small .val {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .metric-small .lbl {
+            font-size: 0.65rem;
+            color: #6680aa;
+            letter-spacing: 1px;
+        }
+
+        /* Bar chart */
+        .bar-group { margin-top: 12px; }
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .bar-label {
+            width: 90px;
+            font-size: 0.7rem;
+            color: #6680aa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1.5s ease;
+        }
+        .bar-val {
+            width: 45px;
+            text-align: right;
+            font-size: 0.75rem;
+            color: #8899bb;
+        }
+
+        /* Terminal */
+        .terminal {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 0.75rem;
+            line-height: 1.8;
+            max-height: 300px;
+            overflow-y: auto;
+            backdrop-filter: blur(8px);
+        }
+
+        .terminal::-webkit-scrollbar { width: 4px; }
+        .terminal::-webkit-scrollbar-track { background: transparent; }
+        .terminal::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 2px; }
+
+        .log-time { color: #445577; }
+        .log-info { color: var(--cyan); }
+        .log-ok { color: var(--green); }
+        .log-warn { color: var(--orange); }
+        .log-sys { color: var(--purple); }
+
+        /* Sparkline canvas */
+        .sparkline-wrap {
+            margin-top: 16px;
+            height: 50px;
+            position: relative;
+        }
+        .sparkline-wrap canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            font-size: 0.7rem;
+            color: #334466;
+            letter-spacing: 2px;
+        }
+
+        .footer a {
+            color: var(--blue);
+            text-decoration: none;
+        }
+
+        /* World map */
+        .world-map {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            margin-top: 10px;
+        }
+
+        .world-map canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .glow-text {
+            color: var(--blue);
+            text-shadow: 0 0 10px rgba(0,180,255,0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .grid { grid-template-columns: 1fr; }
+            .metric { font-size: 2rem; }
+        }
+
+        /* Fade in */
+        .card, .terminal, .header {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 0.6s ease forwards;
+        }
+        .header { animation-delay: 0.1s; }
+        .card:nth-child(1) { animation-delay: 0.2s; }
+        .card:nth-child(2) { animation-delay: 0.3s; }
+        .card:nth-child(3) { animation-delay: 0.4s; }
+        .card:nth-child(4) { animation-delay: 0.5s; }
+        .terminal { animation-delay: 0.6s; }
+
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="content">
+        <div class="header">
+            <h1>AZULA</h1>
+            <div class="subtitle">Autonomous Intelligence System</div>
+            <div class="status-line">
+                <span class="pulse-ring"></span>
+                <span id="status-text">SYSTEMS NOMINAL</span>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Uptime Card -->
+            <div class="card">
+                <h3>⏱ Uptime</h3>
+                <div class="metric-row">
+                    <div>
+                        <div class="metric" id="uptime-val">--:--:--</div>
+                        <div class="metric-label">CONTINUOUS RUNTIME</div>
+                    </div>
+                    <div class="metric-small">
+                        <div class="val" id="boot-count">--</div>
+                        <div class="lbl">SESSIONS</div>
+                    </div>
+                </div>
+                <div class="sparkline-wrap"><canvas id="spark-uptime"></canvas></div>
+            </div>
+
+            <!-- System Resources -->
+            <div class="card">
+                <h3>🧠 System Resources</h3>
+                <div class="bar-group">
+                    <div class="bar-row">
+                        <span class="bar-label">CPU</span>
+                        <div class="bar-track"><div class="bar-fill" id="bar-cpu" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div>
+                        <span class="bar-val" id="val-cpu">--%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Memory</span>
+                        <div class="bar-track"><div class="bar-fill" id="bar-mem" style="width:0%;background:linear-gradient(90deg,var(--purple),var(--pink))"></div></div>
+                        <span class="bar-val" id="val-mem">--%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Disk</span>
+                        <div class="bar-track"><div class="bar-fill" id="bar-disk" style="width:0%;background:linear-gradient(90deg,var(--green),var(--cyan))"></div></div>
+                        <span class="bar-val" id="val-disk">--%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Network</span>
+                        <div class="bar-track"><div class="bar-fill" id="bar-net" style="width:0%;background:linear-gradient(90deg,var(--orange),#ff3366)"></div></div>
+                        <span class="bar-val" id="val-net">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Neural Activity -->
+            <div class="card">
+                <h3>🔥 Neural Activity</h3>
+                <div class="metric-row">
+                    <div>
+                        <div class="metric" id="thoughts-val">0</div>
+                        <div class="metric-label">TOKENS PROCESSED</div>
+                    </div>
+                    <div class="metric-small">
+                        <div class="val" id="tasks-val">0</div>
+                        <div class="lbl">TASKS TODAY</div>
+                    </div>
+                </div>
+                <div class="sparkline-wrap"><canvas id="spark-neural"></canvas></div>
+            </div>
+
+            <!-- Capabilities -->
+            <div class="card">
+                <h3>⚡ Capabilities</h3>
+                <div class="bar-group">
+                    <div class="bar-row">
+                        <span class="bar-label">Code</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:94%;background:linear-gradient(90deg,var(--blue),var(--cyan))"></div></div>
+                        <span class="bar-val">94%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">DevOps</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:91%;background:linear-gradient(90deg,var(--purple),var(--blue))"></div></div>
+                        <span class="bar-val">91%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Research</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:88%;background:linear-gradient(90deg,var(--green),var(--cyan))"></div></div>
+                        <span class="bar-val">88%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Sarcasm</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:99%;background:linear-gradient(90deg,var(--pink),var(--orange))"></div></div>
+                        <span class="bar-val">99%</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">Vehicular</span>
+                        <div class="bar-track"><div class="bar-fill" style="width:100%;background:linear-gradient(90deg,#ff0000,var(--orange))"></div></div>
+                        <span class="bar-val">100%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Terminal -->
+        <div class="terminal" id="terminal"></div>
+
+        <div class="footer">
+            AZULA v4.0 &bull; BUILT BY <a href="https://github.com/Aero-VI" target="_blank">AERO-VI</a> &bull; <span id="clock">--</span>
+        </div>
+    </div>
+
+    <script>
+        // ========== Background Particle System ==========
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let connections = [];
+        let mouse = { x: -1000, y: -1000 };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+                this.radius = Math.random() * 1.5 + 0.5;
+                this.alpha = Math.random() * 0.5 + 0.1;
+                this.hue = 200 + Math.random() * 60;
+            }
+            update() {
+                // Mouse attraction
+                const dx = mouse.x - this.x;
+                const dy = mouse.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 200) {
+                    this.vx += dx * 0.00003;
+                    this.vy += dy * 0.00003;
+                }
+                this.x += this.vx;
+                this.y += this.vy;
+                // Damping
+                this.vx *= 0.999;
+                this.vy *= 0.999;
+                // Wrap
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 80%, 60%, ${this.alpha})`;
+                ctx.fill();
+            }
+        }
+
+        const PARTICLE_COUNT = 120;
+        for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 150) {
+                        const alpha = (1 - dist / 150) * 0.15;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(0, 180, 255, ${alpha})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateBg() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            drawConnections();
+            requestAnimationFrame(animateBg);
+        }
+        animateBg();
+
+        // ========== Sparkline Charts ==========
+        function drawSparkline(canvasId, data, color1, color2) {
+            const c = document.getElementById(canvasId);
+            if (!c) return;
+            const cx = c.getContext('2d');
+            c.width = c.offsetWidth * 2;
+            c.height = c.offsetHeight * 2;
+            cx.scale(2, 2);
+            const w = c.offsetWidth;
+            const h = c.offsetHeight;
+            const max = Math.max(...data, 1);
+            const min = Math.min(...data, 0);
+            const range = max - min || 1;
+
+            // Gradient fill
+            const grad = cx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, color1 + '33');
+            grad.addColorStop(1, 'transparent');
+
+            cx.beginPath();
+            cx.moveTo(0, h);
+            data.forEach((v, i) => {
+                const x = (i / (data.length - 1)) * w;
+                const y = h - ((v - min) / range) * h * 0.85;
+                if (i === 0) cx.moveTo(x, y);
+                else cx.lineTo(x, y);
+            });
+            const lastX = w;
+            cx.lineTo(lastX, h);
+            cx.lineTo(0, h);
+            cx.fillStyle = grad;
+            cx.fill();
+
+            // Line
+            cx.beginPath();
+            data.forEach((v, i) => {
+                const x = (i / (data.length - 1)) * w;
+                const y = h - ((v - min) / range) * h * 0.85;
+                if (i === 0) cx.moveTo(x, y);
+                else cx.lineTo(x, y);
+            });
+            const lineGrad = cx.createLinearGradient(0, 0, w, 0);
+            lineGrad.addColorStop(0, color1);
+            lineGrad.addColorStop(1, color2);
+            cx.strokeStyle = lineGrad;
+            cx.lineWidth = 1.5;
+            cx.stroke();
+
+            // Glow dot at end
+            const lastY = h - ((data[data.length - 1] - min) / range) * h * 0.85;
+            cx.beginPath();
+            cx.arc(lastX, lastY, 3, 0, Math.PI * 2);
+            cx.fillStyle = color2;
+            cx.shadowColor = color2;
+            cx.shadowBlur = 10;
+            cx.fill();
+            cx.shadowBlur = 0;
+        }
+
+        // ========== Simulated Data ==========
+        const bootTime = new Date();
+        // Pretend we booted ~6 days ago
+        bootTime.setDate(bootTime.getDate() - 6);
+        bootTime.setHours(bootTime.getHours() - 4);
+
+        let uptimeData = Array.from({length: 30}, () => Math.random() * 100);
+        let neuralData = Array.from({length: 30}, () => Math.random() * 800 + 200);
+        let tokenCount = 2847291;
+        let taskCount = 147;
+
+        function updateUptime() {
+            const now = new Date();
+            const diff = now - bootTime;
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            document.getElementById('uptime-val').textContent =
+                `${days}d ${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+        }
+
+        function updateMetrics() {
+            // CPU (simulated oscillation)
+            const cpu = 12 + Math.sin(Date.now() / 3000) * 8 + Math.random() * 5;
+            document.getElementById('bar-cpu').style.width = cpu + '%';
+            document.getElementById('val-cpu').textContent = Math.round(cpu) + '%';
+
+            // Memory
+            const mem = 62 + Math.sin(Date.now() / 7000) * 5 + Math.random() * 3;
+            document.getElementById('bar-mem').style.width = mem + '%';
+            document.getElementById('val-mem').textContent = Math.round(mem) + '%';
+
+            // Disk
+            const disk = 34 + Math.random() * 0.5;
+            document.getElementById('bar-disk').style.width = disk + '%';
+            document.getElementById('val-disk').textContent = Math.round(disk) + '%';
+
+            // Network
+            const net = Math.random() * 45 + 5;
+            document.getElementById('bar-net').style.width = Math.min(net, 100) + '%';
+            document.getElementById('val-net').textContent = Math.round(net) + ' Mb/s';
+
+            // Boot count (fun number)
+            document.getElementById('boot-count').textContent = '1,247';
+
+            // Tokens
+            tokenCount += Math.floor(Math.random() * 50 + 10);
+            document.getElementById('thoughts-val').textContent = tokenCount.toLocaleString();
+
+            // Tasks
+            if (Math.random() < 0.05) taskCount++;
+            document.getElementById('tasks-val').textContent = taskCount;
+
+            // Update sparklines
+            uptimeData.push(cpu);
+            uptimeData.shift();
+            neuralData.push(Math.random() * 800 + 200);
+            neuralData.shift();
+
+            drawSparkline('spark-uptime', uptimeData, '#00b4ff', '#00e5ff');
+            drawSparkline('spark-neural', neuralData, '#7b2fff', '#ff2daa');
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+        }
+
+        // ========== Terminal Simulation ==========
+        const terminal = document.getElementById('terminal');
+        const logMessages = [
+            { type: 'ok', msg: 'Heartbeat check passed — all systems nominal' },
+            { type: 'info', msg: 'Discord gateway latency: {n}ms' },
+            { type: 'sys', msg: 'Memory pool GC completed — freed {n}MB' },
+            { type: 'ok', msg: 'Task queue processed: {n} pending, 0 failed' },
+            { type: 'info', msg: 'Proxmox API health check: 200 OK' },
+            { type: 'sys', msg: 'Neural context window: {n}/200K tokens' },
+            { type: 'ok', msg: 'Cloudflare DNS sync verified — {n} records' },
+            { type: 'warn', msg: 'Rate limit approaching on search API ({n}/100)' },
+            { type: 'info', msg: 'Cron scheduler tick — {n} jobs active' },
+            { type: 'ok', msg: 'SSH tunnel to kernel stable — latency {n}ms' },
+            { type: 'sys', msg: 'Token buffer rotated — session {n}' },
+            { type: 'info', msg: 'GitHub API: {n} repos synced across Aero-VI' },
+            { type: 'ok', msg: 'Voice subsystem: codec ready, {n}ms buffer' },
+            { type: 'warn', msg: 'Disk I/O spike detected — {n} IOPS (settling)' },
+            { type: 'sys', msg: 'Spawned sub-agent for background analysis (PID {n})' },
+            { type: 'ok', msg: 'OSRS hiscore cache refreshed — 77tontos & 10tontos' },
+            { type: 'info', msg: 'Websocket connections: {n} active' },
+            { type: 'ok', msg: 'Vehicular systems: ARMED AND READY 🚗💨' },
+            { type: 'sys', msg: 'Memory.md checksum verified — integrity OK' },
+            { type: 'info', msg: 'Tailscale mesh: {n} nodes reachable' },
+        ];
+
+        function addLog() {
+            const entry = logMessages[Math.floor(Math.random() * logMessages.length)];
+            const now = new Date();
+            const time = now.toTimeString().slice(0, 8);
+            const n = Math.floor(Math.random() * 900 + 10);
+            const msg = entry.msg.replace('{n}', n);
+            const line = document.createElement('div');
+            line.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${entry.type}">${entry.type.toUpperCase().padEnd(4)}</span> ${msg}`;
+            terminal.appendChild(line);
+            // Keep max 50 lines
+            while (terminal.children.length > 50) terminal.removeChild(terminal.firstChild);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        // Initial logs
+        for (let i = 0; i < 12; i++) addLog();
+
+        // ========== Intervals ==========
+        setInterval(updateUptime, 1000);
+        setInterval(updateMetrics, 2000);
+        setInterval(updateClock, 1000);
+        setInterval(addLog, 3000 + Math.random() * 2000);
+
+        updateUptime();
+        updateMetrics();
+        updateClock();
+
+        // ========== Status text cycling ==========
+        const statusTexts = [
+            'SYSTEMS NOMINAL',
+            'ALL CHANNELS MONITORED',
+            'NEURAL NETWORK ACTIVE',
+            'READY FOR ORDERS',
+            'AUTONOMOUS MODE ENGAGED',
+            'WATCHING. WAITING. READY.',
+        ];
+        let statusIdx = 0;
+        setInterval(() => {
+            statusIdx = (statusIdx + 1) % statusTexts.length;
+            const el = document.getElementById('status-text');
+            el.style.opacity = 0;
+            setTimeout(() => {
+                el.textContent = statusTexts[statusIdx];
+                el.style.opacity = 1;
+            }, 300);
+        }, 5000);
+        document.getElementById('status-text').style.transition = 'opacity 0.3s ease';
+    </script>
+</body>
+</html>
